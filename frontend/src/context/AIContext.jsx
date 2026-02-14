@@ -29,7 +29,7 @@ export const AIProvider = ({ children }) => {
       setLoading((prev) => ({ ...prev, planning: true }));
       setError(null);
 
-      const res = await fetch("http://localhost:5000/api/planner", {
+      const res = await fetch(`${import.meta.env.VITE_BACKEND_URL}/planner`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -37,7 +37,7 @@ export const AIProvider = ({ children }) => {
         body: JSON.stringify({ prompt }),
       });
 
-      const {plan} = await res.json();
+      const { plan } = await res.json();
       return plan;
     } catch (err) {
       setError("Planner failed");
@@ -51,15 +51,18 @@ export const AIProvider = ({ children }) => {
       setLoading((prev) => ({ ...prev, generating: true }));
       setError(null);
 
-      const res = await fetch("http://localhost:5000/api/generate-ui", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const res = await fetch(
+        `${import.meta.env.VITE_BACKEND_URL}/generate-ui`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ plan }),
         },
-        body: JSON.stringify({ plan }),
-      });
+      );
 
-      const {code} = await res.json();
+      const { code } = await res.json();
       setCode(code);
     } catch (err) {
       setError("Generator failed");
@@ -68,21 +71,38 @@ export const AIProvider = ({ children }) => {
     }
   };
 
-  const runReview = async () => {
+  const runReview = async ({
+    action = "review",
+    codeToUse,
+    errorMessage,
+  } = {}) => {
     try {
       setLoading((prev) => ({ ...prev, reviewing: true }));
       setError(null);
 
-      const res = await fetch("http://localhost:5000/api/review-code", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
+      const res = await fetch(
+        `${import.meta.env.VITE_BACKEND_URL}/review-code`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            code: codeToUse || code,
+            action,
+            error: errorMessage,
+          }),
         },
-        body: JSON.stringify({ code }),
-      });
+      );
 
-      const {review} = await res.json();
-      handleMessage("assistant", review);
+      const data = await res.json();
+
+      if (action === "repair" && data.fixedCode) {
+        setCode(data.fixedCode);
+        return data.fixedCode;
+      }
+
+      if (data.review) {
+        handleMessage("assistant", data.review);
+      }
     } catch (err) {
       setError("Review failed");
     } finally {

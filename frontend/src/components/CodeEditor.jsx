@@ -24,7 +24,7 @@ export default function CodeEditor() {
           value={code}
           onChange={(value) => setCode(value || "")}
           options={{
-            readOnly: loading,
+            readOnly: loading.generating,
             minimap: { enabled: false },
             fontSize: 14,
           }}

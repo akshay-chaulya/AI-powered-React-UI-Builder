@@ -1,19 +1,14 @@
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAI } from "../context/AIContext";
 
 export default function ChatPanel() {
   const [input, setInput] = useState("");
   const bottomRef = useRef(null);
-  const {
-    messages,
-    handleMessage,
-    loading,
-    runPlanner,
-    runGenerator,
-    runReview,
-  } = useAI();
+  const { messages, handleMessage, loading, runPlanner, runGenerator } =
+    useAI();
 
-  const isLoading = loading?.planning || loading?.generating || loading?.reviewing;
+  const isLoading =
+    loading?.planning || loading?.generating || loading?.reviewing;
 
   // Auto scroll to bottom when new message added
   useEffect(() => {
@@ -30,7 +25,6 @@ export default function ChatPanel() {
     const plan = await runPlanner(input);
     setInput("");
     await runGenerator(plan);
-    await runReview();
   };
 
   return (

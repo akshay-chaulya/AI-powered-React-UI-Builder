@@ -37,11 +37,6 @@ The system is built using a structured AI workflow:
 
 ---
 
-## 📁 Project Structure
-
-
----
-
 ## 🎯 Features
 
 - AI-based UI generation
@@ -81,5 +76,5 @@ This ensures:
 ### 1️⃣ Clone the repository
 
 ```bash
-git clone https://github.com/yourusername/ai-ui-builder.git
+git clone https://github.com/akshay-chaulya/AI-powered-React-UI-Builder.git
 cd ai-ui-builder

@@ -1,8 +1,17 @@
+import { useEffect } from "react";
 import ChatPanel from "./components/ChatPanel";
 import CodeEditor from "./components/CodeEditor";
 import Preview from "./components/Preview";
+import { useAI } from "./context/AIContext";
+import { toast } from "react-toastify";
 
 export default function App() {
+  const { error } = useAI();
+
+  useEffect(() => {
+    if (error) toast.error(error);
+  }, [error]);
+
   return (
     <div className="flex h-screen bg-gray-50">
       {/* LEFT PANEL - CHAT */}
