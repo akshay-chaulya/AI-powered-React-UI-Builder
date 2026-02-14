@@ -1,11 +1,28 @@
+import { useState } from "react";
 import Editor from "@monaco-editor/react";
 import { useAI } from "../context/AIContext";
 
 export default function CodeEditor() {
   const { code, setCode, loading } = useAI();
+  const [copied, setCopied] = useState(false);
 
   const isGenerating = loading.generating;
   const isInitial = !code && !isGenerating;
+
+  const handleCopy = async () => {
+    if (!code) return;
+
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+
+      setTimeout(() => {
+        setCopied(false);
+      }, 1500);
+    } catch (err) {
+      console.error("Copy failed", err);
+    }
+  };
 
   if (isInitial) {
     return (
@@ -17,6 +34,16 @@ export default function CodeEditor() {
 
   return (
     <div className="relative h-full">
+      
+      {code && (
+        <button
+          onClick={handleCopy}
+          className="cursor-pointer absolute top-3 right-3 z-10 bg-gray-800 text-white text-sm px-3 py-1 rounded hover:bg-gray-700 transition"
+        >
+          {copied ? "Copied ✓" : "Copy"}
+        </button>
+      )}
+
       {code && (
         <Editor
           height="100%"
@@ -27,6 +54,9 @@ export default function CodeEditor() {
             readOnly: loading.generating,
             minimap: { enabled: false },
             fontSize: 14,
+            wordWrap: "on",
+            formatOnPaste: true,
+            formatOnType: true,
           }}
         />
       )}

@@ -1,5 +1,6 @@
 import { model } from "../config/gemini.js";
 import {
+  fixCodePrompt,
   generateUIPrompt,
   plannerPrompt,
   reviewCodePrompt,
@@ -64,27 +65,33 @@ export const reviewCode = async (req, res) => {
       return res.status(400).json({ error: "Code is required" });
     }
 
+    // 🔹 Repair mode
     if (action === "repair") {
       const { response } = await model.generateContent([
         fixCodePrompt,
         `The JSX has this error:\n${error}`,
         `Broken JSX:\n${code}`,
       ]);
+
       const fixedCode = response.text();
-      res.json({
+
+      return res.json({
         fixedCode,
-        message: "Code fixed successfully",
         success: true,
       });
-      return;
     }
 
+    // 🔹 Review mode
     const { response } = await model.generateContent([reviewCodePrompt, code]);
+
     const review = response.text();
 
-    res.json({ review, message: "Code reviewed successfully", success: true });
-  } catch (error) {
-    console.error("Review Error:", error);
+    res.json({
+      review,
+      success: true,
+    });
+  } catch (err) {
+    console.error("Review Error:", err);
     res.status(500).json({ error: "Review failed" });
   }
 };

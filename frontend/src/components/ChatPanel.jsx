@@ -4,8 +4,14 @@ import { useAI } from "../context/AIContext";
 export default function ChatPanel() {
   const [input, setInput] = useState("");
   const bottomRef = useRef(null);
-  const { messages, handleMessage, loading, runPlanner, runGenerator } =
-    useAI();
+  const {
+    messages,
+    handleMessage,
+    loading,
+    runPlanner,
+    runGenerator,
+    runReview,
+  } = useAI();
 
   const isLoading =
     loading?.planning || loading?.generating || loading?.reviewing;
@@ -24,7 +30,8 @@ export default function ChatPanel() {
     // AI calls
     const plan = await runPlanner(input);
     setInput("");
-    await runGenerator(plan);
+    const generatedCode = await runGenerator(plan);
+    await runReview({ generatedCode });
   };
 
   return (

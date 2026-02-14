@@ -1,4 +1,7 @@
 import { createContext, useContext, useState } from "react";
+import prettier from "prettier/standalone";
+import parserBabel from "prettier/plugins/babel";
+import parserEstree from "prettier/plugins/estree";
 
 const AIContext = createContext();
 
@@ -9,21 +12,21 @@ export const AIProvider = ({ children }) => {
       content: "Describe the UI you want to generate.",
     },
   ]);
-  const [code, setCode] = useState("");
-  const [review, setReview] = useState("");
 
+  const [code, setCode] = useState("");
   const [loading, setLoading] = useState({
     planning: false,
     generating: false,
     reviewing: false,
   });
+
   const [error, setError] = useState(null);
 
   const handleMessage = (role, content) => {
-    const newMessage = { role, content };
-    setMessages((prev) => [...prev, newMessage]);
+    setMessages((prev) => [...prev, { role, content }]);
   };
 
+  // 🔹 Planner
   const runPlanner = async (prompt) => {
     try {
       setLoading((prev) => ({ ...prev, planning: true }));
@@ -31,21 +34,20 @@ export const AIProvider = ({ children }) => {
 
       const res = await fetch(`${import.meta.env.VITE_BACKEND_URL}/planner`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ prompt }),
       });
 
       const { plan } = await res.json();
       return plan;
-    } catch (err) {
+    } catch {
       setError("Planner failed");
     } finally {
       setLoading((prev) => ({ ...prev, planning: false }));
     }
   };
 
+  // 🔹 Generator
   const runGenerator = async (plan) => {
     try {
       setLoading((prev) => ({ ...prev, generating: true }));
@@ -55,26 +57,33 @@ export const AIProvider = ({ children }) => {
         `${import.meta.env.VITE_BACKEND_URL}/generate-ui`,
         {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ plan }),
         },
       );
 
       const { code } = await res.json();
-      setCode(code);
-    } catch (err) {
+      const formatted = await prettier.format(code, {
+        parser: "babel",
+        plugins: [parserBabel, parserEstree],
+        tabWidth: 2,
+        singleQuote: false,
+      });
+      setCode(formatted);
+      return formatted;
+    } catch {
       setError("Generator failed");
     } finally {
       setLoading((prev) => ({ ...prev, generating: false }));
     }
   };
 
+  // 🔹 Review / Repair
   const runReview = async ({
     action = "review",
     codeToUse,
     errorMessage,
+    generatedCode,
   } = {}) => {
     try {
       setLoading((prev) => ({ ...prev, reviewing: true }));
@@ -86,7 +95,7 @@ export const AIProvider = ({ children }) => {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            code: codeToUse || code,
+            code: codeToUse || generatedCode || code,
             action,
             error: errorMessage,
           }),
@@ -103,7 +112,7 @@ export const AIProvider = ({ children }) => {
       if (data.review) {
         handleMessage("assistant", data.review);
       }
-    } catch (err) {
+    } catch {
       setError("Review failed");
     } finally {
       setLoading((prev) => ({ ...prev, reviewing: false }));
@@ -112,7 +121,6 @@ export const AIProvider = ({ children }) => {
 
   const resetAll = () => {
     setCode("");
-    setReview("");
     setError(null);
   };
 
@@ -123,7 +131,6 @@ export const AIProvider = ({ children }) => {
         handleMessage,
         code,
         setCode,
-        review,
         loading,
         error,
         runPlanner,
